@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sistema de Gerenciamento de Escalas de Louvor</title>
+<style>
+  :root{
+    --bg:#0f172a;        /* slate-900 */
+    --panel:#111827;     /* gray-900 */
+    --panel-2:#1f2937;   /* gray-800 */
+    --muted:#9ca3af;     /* gray-400 */
+    --text:#e5e7eb;      /* gray-200 */
+    --primary:#22d3ee;   /* cyan-400 */
+    --danger:#ef4444;    /* red-500 */
+    --success:#10b981;   /* emerald-500 */
+    --warning:#f59e0b;   /* amber-500 */
+    --border:#374151;    /* gray-700 */
+  }
+  * { box-sizing: border-box; }
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans";
+  }
+  header{
+    padding:16px 20px; background:linear-gradient(90deg,#0ea5e9,#22d3ee 60%,#a78bfa);
+    color:white;
+  }
+  header h1{ margin:0 0 4px 0; font-size:20px; }
+  header small{ opacity:.9 }
+  nav{
+    display:flex; gap:8px; padding:10px; flex-wrap:wrap; background:var(--panel);
+    position:sticky; top:0; z-index:10; border-bottom:1px solid var(--border);
+  }
+  .tabbtn{
+    border:1px solid var(--border); background:var(--panel-2); color:var(--text);
+    padding:8px 12px; border-radius:8px; cursor:pointer; transition:.2s;
+  }
+  .tabbtn:hover{ border-color: var(--primary); }
+  .tabbtn.ativo{ outline:2px solid var(--primary); }
+  main{ padding:16px; max-width:1100px; margin:0 auto; }
+  section{ display:none; background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  section.ativo{ display:block; }
+
+  h2{ margin-top:0; font-size:18px; }
+  .grid-2{ display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  .grid-3{ display:grid; grid-template-columns: repeat(3,1fr); gap:16px; }
+  .row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  label{ font-size:14px; color:var(--muted); }
+  input[type="text"], input[type="number"], select, textarea{
+    width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--panel-2); color:var(--text);
+  }
+  input[type="checkbox"]{ transform:scale(1.1); }
+  .btn{
+    padding:8px 12px; border-radius:8px; border:1px solid var(--border);
+    background:var(--panel-2); color:var(--text); cursor:pointer; transition:.2s;
+  }
+  .btn.primary{ background:var(--primary); color:#0b1220; border-color:transparent; font-weight:600; }
+  .btn.success{ background:var(--success); color:white; border-color:transparent; }
+  .btn.danger{ background:var(--danger); color:white; border-color:transparent; }
+  .btn.warning{ background:var(--warning); color:#1f1300; border-color:transparent; }
+  .btn.ghost{ background:transparent; }
+  .muted{ color:var(--muted); font-size:13px; }
+  .card{
+    border:1px solid var(--border); background:var(--panel-2); border-radius:12px; padding:12px; margin-bottom:12px;
+  }
+  table{ width:100%; border-collapse: collapse; }
+  th, td{ text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  tr:hover td{ background:rgba(255,255,255,.02); }
+  .tag{ display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--border); margin:2px; }
+  .kbd{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size:12px; background:#0b1220; padding:2px 6px; border-radius:6px; border:1px solid #0f172a; }
+  .calendar{ display:grid; grid-template-columns: repeat(7,1fr); gap:8px; }
+  .daybox{
+    border:1px solid var(--border); border-radius:8px; background:var(--panel-2); padding:8px; text-align:center;
+  }
+  .flex{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .spacer{ flex:1; }
+  .warn{ color:var(--warning); }
+  .ok{ color:var(--success); }
+  .danger{ color:var(--danger); }
+  .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+  .hr{ height:1px; background:var(--border); margin:12px 0; }
+  .small{ font-size:13px; }
+  details summary{ cursor:pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sistema de Gerenciamento de Escalas de Louvor</h1>
+  <small>Igreja Missionária de Paranavaí — Front-end 100% (LocalStorage)</small>
+</header>
+
+<nav id="navbar">
+  <button class="tabbtn ativo" data-target="secVoluntarios">Voluntários</button>
+  <button class="tabbtn" data-target="secFuncoes">Funções</button>
+  <button class="tabbtn" data-target="secConfig">Configuração do Mês</button>
+  <button class="tabbtn" data-target="secRestricoes">Restrições</button>
+  <button class="tabbtn" data-target="secGerar">Gerar Escala</button>
+  <button class="tabbtn" data-target="secEscalas">Escalas Salvas</button>
+</nav>
+
+<main>
+  <!-- VOLUNTÁRIOS -->
+  <section id="secVoluntarios" class="ativo">
+    <h2>Gerenciamento de Voluntários</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3 id="volFormTitulo">Adicionar Voluntário</h3>
+        <form id="formVoluntario">
+          <input type="hidden" id="volId" />
+          <label>Nome do Voluntário</label>
+          <input type="text" id="volNome" placeholder="Ex.: João da Silva" required />
+          <div class="hr"></div>
+          <label>Sexo</label>
+          <select id="volGender">
+            <option value="M">Masculino</option>
+            <option value="F">Feminino</option>
+          </select>
+          <div class="row muted small">(usado para garantir vocalistas de ambos os gêneros)</div>
+          <div class="hr"></div>
+          <label>Funções (selecione uma ou mais)</label>
+          <div id="funcoesChecklist"></div>
+          <div class="hr"></div>
+          <label class="row">
+            <input type="checkbox" id="volPodeAcumular" />
+            <span>Pode acumular <strong>Vocal + Instrumento</strong> no mesmo dia</span>
+          </label>
+          <div class="hr"></div>
+          <div class="row">
+            <button class="btn primary" type="submit">Salvar</button>
+            <button class="btn ghost" type="button" id="btnVolCancelar" style="display:none">Cancelar edição</button>
+          </div>
+          <p class="muted small">Téc. de Som nunca acumula; dois instrumentos nunca são atribuídos à mesma pessoa no mesmo dia.</p>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Voluntários Cadastrados</h3>
+        <div id="listaVoluntarios"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FUNÇÕES -->
+  <section id="secFuncoes">
+    <h2>Funções — lista pré-definida e customizável</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Adicionar Função</h3>
+        <form id="formFuncao">
+          <label>Nome da Função</label>
+          <input type="text" id="funcaoNome" placeholder="Ex.: Saxofone" required />
+          <div class="row">
+            <button class="btn primary" type="submit">Adicionar</button>
+          </div>
+          <p class="muted small">As funções básicas <span class="kbd">Vocalista</span>, <span class="kbd">Dirigente</span> e <span class="kbd">Técnico de Som</span> não podem ser removidas/renomeadas.</p>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Funções Atuais</h3>
+        <div id="listaFuncoes"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIG -->
+  <section id="secConfig">
+    <h2>Configuração do Período e Equipe</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Período</h3>
+        <form id="formPeriodo">
+          <div class="grid-3">
+            <div>
+              <label>Mês</label>
+              <select id="cfgMes"></select>
+            </div>
+            <div>
+              <label>Ano</label>
+              <input type="number" id="cfgAno" min="1900" max="2100" required />
+            </div>
+            <div>
+              <label>Dias de culto (semana)</label>
+              <div class="row small" id="cfgDiasSemana"></div>
+            </div>
+          </div>
+          <div class="hr"></div>
+          <h3>Equipe Padrão para cada culto</h3>
+          <div class="grid-3">
+            <div>
+              <label>Nº de Vocalistas</label>
+              <input type="number" id="cfgNumVocal" min="0" value="2" />
+            </div>
+            <div class="row">
+              <label class="row"><input type="checkbox" id="cfgDirigente"/> <span>Incluir Dirigente</span></label>
+            </div>
+            <div class="row">
+              <label class="row"><input type="checkbox" id="cfgTecnico"/> <span>Incluir Técnico de Som</span></label>
+            </div>
+          </div>
+          <div class="hr"></div>
+          <label>Instrumentos necessários</label>
+          <div id="cfgInstrumentos" class="row"></div>
+          <div class="hr"></div>
+          <button class="btn success" type="submit">Salvar Configuração</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>Prévia de Datas do Mês</h3>
+        <p class="muted small">A prévia é calculada com base no mês/ano e nos dias da semana marcados.</p>
+        <div id="previewDatas"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESTRIÇÕES -->
+  <section id="secRestricoes">
+    <h2>Restrições do Mês Selecionado</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Indisponibilidade por Dia</h3>
+        <form id="formIndisp">
+          <div class="grid-3">
+            <div>
+              <label>Voluntário</label>
+              <select id="indispVol"></select>
+            </div>
+            <div>
+              <label>Mês</label>
+              <select id="indispMes"></select>
+            </div>
+            <div>
+              <label>Ano</label>
+              <input type="number" id="indispAno" min="1900" max="2100" />
+            </div>
+          </div>
+          <div class="hr"></div>
+          <div id="indispCalendario" class="calendar"></div>
+          <div class="hr"></div>
+          <div class="row">
+            <button class="btn primary" type="submit">Salvar Indisponibilidades</button>
+            <button class="btn danger" type="button" id="btnLimparIndispVol">Limpar deste voluntário</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Limite Máximo de Participações (por mês)</h3>
+        <form id="formLimite">
+          <div id="limiteLista"></div>
+          <div class="hr"></div>
+          <button class="btn success" type="submit">Salvar Limites</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Restrições de Casal</h3>
+        <form id="formCasal">
+          <div class="grid-3">
+            <div>
+              <label>Voluntário A</label>
+              <select id="casalA"></select>
+            </div>
+            <div>
+              <label>Voluntário B</label>
+              <select id="casalB"></select>
+            </div>
+            <div>
+              <label>Regra</label>
+              <select id="casalRegra">
+                <option value="juntos">Escalar Juntos</option>
+                <option value="separados">Escalar em Dias Distintos</option>
+              </select>
+            </div>
+          </div>
+          <div class="hr"></div>
+          <button class="btn primary" type="submit">Adicionar Regra de Casal</button>
+        </form>
+        <div class="hr"></div>
+        <div id="listaCasais"></div>
+      </div>
+
+      <div class="card">
+        <h3>Resumo e Limpeza de Restrições</h3>
+        <div id="listaRestricoesResumo"></div>
+        <div class="hr"></div>
+        <div class="row">
+          <button class="btn warning" id="btnLimparIndispTudo">Excluir TODAS as indisponibilidades do mês atual</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GERAR -->
+  <section id="secGerar">
+    <h2>Gerador Automático de Escala</h2>
+    <div class="card">
+      <div class="row">
+        <button class="btn primary" id="btnGerar">Gerar Escala</button>
+        <button class="btn ghost" id="btnRecarregar">Recarregar dados</button>
+        <div class="spacer"></div>
+        <div id="gerarMsg" class="muted"></div>
+      </div>
+    </div>
+    <div id="resultadoEscala"></div>
+  </section>
+
+  <!-- ESCALAS SALVAS -->
+  <section id="secEscalas">
+    <h2>Escalas Salvas</h2>
+    <div id="listaEscalasSalvas"></div>
+  </section>
+</main>
+
+<script>
+/* ============================
+   Persistência (LocalStorage)
+============================ */
+const LS_PREFIX = 'escalaLouvor:';
+const KEYS = {
+  funcoes: LS_PREFIX+'funcoes',
+  voluntarios: LS_PREFIX+'voluntarios',
+  config: LS_PREFIX+'config',
+  restrIndisp: LS_PREFIX+'restrIndisp',  // [{voluntarioId, ano, mes, dias: [1,2,...]}]
+  restrLimite: LS_PREFIX+'restrLimite',  // [{voluntarioId, ano, mes, limite}]
+  restrCasais: LS_PREFIX+'restrCasais',  // [{id, aId, bId, regra}]
+  escalas: LS_PREFIX+'escalas'          // { "2025-08": escalaObj, ... }
+};
+
+function load(key, fallback){
+  try{
+    const raw = localStorage.getItem(key);
+    if(!raw) return fallback;
+    return JSON.parse(raw);
+  }catch(e){ console.warn('Erro ao ler', key, e); return fallback; }
+}
+function save(key, value){
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+/* ============================
+   Dados Iniciais (Funções)
+============================ */
+const FUNCOES_FIXAS = ['Vocalista','Dirigente','Técnico de Som'];
+const FUNCOES_INSTRUMENTOS_PADRAO = ['Violão','Guitarra','Baixo','Bateria','Teclado'];
+
+function bootstrapDados(){
+  let funcoes = load(KEYS.funcoes, null);
+  if(!funcoes){
+    funcoes = [...FUNCOES_FIXAS, ...FUNCOES_INSTRUMENTOS_PADRAO];
+    save(KEYS.funcoes, funcoes);
+  }
+  let voluntarios = load(KEYS.voluntarios, null);
+  if(!voluntarios){ save(KEYS.voluntarios, []); }
+  if(!load(KEYS.config, null)){
+    const agora = new Date();
+    save(KEYS.config, {
+      mes: agora.getMonth()+1, ano: agora.getFullYear(),
+      diasSemana: [0], // domingo
+      equipe:{ numVocal:2, incluiDirigente:true, incluiTecnico:true, instrumentos: ['Violão','Baixo','Bateria'] }
+    });
+  }
+  if(!load(KEYS.restrIndisp, null)) save(KEYS.restrIndisp, []);
+  if(!load(KEYS.restrLimite, null)) save(KEYS.restrLimite, []);
+  if(!load(KEYS.restrCasais, null)) save(KEYS.restrCasais, []);
+  if(!load(KEYS.escalas, null)) save(KEYS.escalas, {});
+}
+
+/* ============================
+   Utilitários de Data
+============================ */
+const NOMES_MESES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const NOMES_SEMANA = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+function yyyymmKey(ano, mes){ return String(ano).padStart(4,'0')+'-'+String(mes).padStart(2,'0'); }
+
+function diasDoMes(ano, mes){
+  const last = new Date(ano, mes, 0).getDate(); // mes=1..12
+  return Array.from({length:last}, (_,i)=>i+1);
+}
+function datasCulto(ano, mes, diasSemana){
+  const list=[];
+  for(const d of diasDoMes(ano, mes)){
+    const dt = new Date(ano, mes-1, d);
+    if(diasSemana.includes(dt.getDay())){
+      list.push({iso: dt.toISOString().slice(0,10), dia:d, dow: dt.getDay()});
+    }
+  }
+  return list;
+}
+
+/* ============================
+   Estado em Memória
+============================ */
+let state = {
+  funcoes: [],
+  voluntarios: [],
+  config: null,
+  restrIndisp: [],
+  restrLimite: [],
+  restrCasais: [],
+  escalas: {}
+};
+
+/* ============================
+   Inicialização de UI
+============================ */
+function qs(sel){ return document.querySelector(sel); }
+function qsa(sel){ return Array.from(document.querySelectorAll(sel)); }
+
+function initUI(){
+  // Tabs
+  qs('#navbar').addEventListener('click', (e)=>{
+    const btn = e.target.closest('.tabbtn'); if(!btn) return;
+    const target = btn.getAttribute('data-target');
+    qsa('.tabbtn').forEach(b=>b.classList.toggle('ativo', b===btn));
+    qsa('main section').forEach(sec=>sec.classList.toggle('ativo', sec.id===target));
+    if(target==='secConfig'){ renderConfigForms(); }
+    if(target==='secRestricoes'){ renderRestricoesUI(); }
+    if(target==='secGerar'){ renderResumoGeracao(); }
+    if(target==='secEscalas'){ renderEscalasSalvas(); }
+  });
+
+  // Voluntários
+  renderFuncoesChecklist();
+  renderVoluntarios();
+  qs('#formVoluntario').addEventListener('submit', onSalvarVoluntario);
+  qs('#btnVolCancelar').addEventListener('click', resetVolForm);
+
+  // Funções
+  renderFuncoesLista();
+  qs('#formFuncao').addEventListener('submit', onAdicionarFuncao);
+
+  // Config
+  renderConfigForms();
+  qs('#formPeriodo').addEventListener('submit', onSalvarConfig);
+
+  // Restrições
+  renderRestricoesUI();
+  qs('#formIndisp').addEventListener('submit', onSalvarIndisp);
+  qs('#btnLimparIndispVol').addEventListener('click', onLimparIndispVol);
+  qs('#formLimite').addEventListener('submit', onSalvarLimites);
+  qs('#formCasal').addEventListener('submit', onSalvarCasal);
+  qs('#btnLimparIndispTudo').addEventListener('click', onLimparIndispTudo);
+
+  // Gerar
+  qs('#btnGerar').addEventListener('click', onGerarEscala);
+  qs('#btnRecarregar').addEventListener('click', ()=>{ loadAll(); renderResumoGeracao(); });
+
+  // Escalas Salvas
+  renderEscalasSalvas();
+}
+
+function loadAll(){
+  state.funcoes = load(KEYS.funcoes, []);
+  state.voluntarios = load(KEYS.voluntarios, []);
+  state.config = load(KEYS.config, null);
+  state.restrIndisp = load(KEYS.restrIndisp, []);
+  state.restrLimite = load(KEYS.restrLimite, []);
+  state.restrCasais = load(KEYS.restrCasais, []);
+  state.escalas = load(KEYS.escalas, {});
+}
+
+/* ============================
+   VOLUNTÁRIOS
+============================ */
+function renderFuncoesChecklist(){
+  const wrap = qs('#funcoesChecklist'); wrap.innerHTML='';
+  for(const f of state.funcoes){
+    const id = 'chk_fun_'+f.replace(/\s+/g,'_');
+    const lock = FUNCOES_FIXAS.includes(f) ? 'data-lock="1"' : '';
+    const div = document.createElement('div');
+    div.className='row';
+    div.innerHTML = `
+      <label class="row" ${lock}>
+        <input type="checkbox" value="${f}" id="${id}" />
+        <span>${f}</span>
+      </label>`;
+    wrap.appendChild(div);
+  }
+}
+function renderVoluntarios(){
+  const cont = qs('#listaVoluntarios'); cont.innerHTML='';
+  if(state.voluntarios.length===0){
+    cont.innerHTML = `<p class="muted">Nenhum voluntário cadastrado.</p>`;
+    return;
+  }
+  const tbl = document.createElement('table');
+  tbl.innerHTML = `<thead><tr>
+    <th>Nome</th><th>Sexo</th><th>Funções</th><th>Acúmulo</th><th>Ações</th>
+  </tr></thead>`;
+  const tb = document.createElement('tbody');
+  for(const v of state.voluntarios){
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${v.nome}</td>
+      <td>${v.gender==='M'?'Masculino':'Feminino'}</td>
+      <td>${v.funcoes.map(x=>`<span class="tag">${x}</span>`).join(' ')}</td>
+      <td>${v.podeAcumularVocalInstrumento ? '<span class="ok">Vocal + Instrumento</span>' : '<span class="muted">Não</span>'}</td>
+      <td class="row">
+        <button class="btn" data-act="edit" data-id="${v.id}">Editar</button>
+        <button class="btn danger" data-act="del" data-id="${v.id}">Excluir</button>
+      </td>`;
+    tb.appendChild(tr);
+  }
+  tbl.appendChild(tb);
+  cont.appendChild(tbl);
+  cont.addEventListener('click', (e)=>{
+    const b = e.target.closest('button'); if(!b) return;
+    const id = b.getAttribute('data-id');
+    const act = b.getAttribute('data-act');
+    if(act==='edit') editarVoluntario(id);
+    if(act==='del') excluirVoluntario(id);
+  });
+}
+function onSalvarVoluntario(e){
+  e.preventDefault();
+  const id = qs('#volId').value || String(Date.now());
+  const nome = qs('#volNome').value.trim();
+  const gender = qs('#volGender').value;
+  const podeAc = qs('#volPodeAcumular').checked;
+  const funcoes = qsa('#funcoesChecklist input[type=checkbox]:checked').map(x=>x.value);
+
+  if(!nome){ alert('Informe o nome'); return; }
+  if(funcoes.length===0){ alert('Selecione pelo menos uma função'); return; }
+
+  const idx = state.voluntarios.findIndex(v=>String(v.id)===String(id));
+  const obj = { id, nome, gender, funcoes, podeAcumularVocalInstrumento: !!podeAc };
+  if(idx>=0){ state.voluntarios[idx]=obj; } else { state.voluntarios.push(obj); }
+  save(KEYS.voluntarios, state.voluntarios);
+  resetVolForm();
+  renderVoluntarios();
+}
+function editarVoluntario(id){
+  const v = state.voluntarios.find(x=>String(x.id)===String(id));
+  if(!v) return;
+  qs('#volFormTitulo').textContent='Editar Voluntário';
+  qs('#volId').value = v.id;
+  qs('#volNome').value = v.nome;
+  qs('#volGender').value = v.gender || 'M';
+  qs('#volPodeAcumular').checked = !!v.podeAcumularVocalInstrumento;
+  qsa('#funcoesChecklist input[type=checkbox]').forEach(chk=>{
+    chk.checked = v.funcoes.includes(chk.value);
+  });
+  qs('#btnVolCancelar').style.display='';
+}
+function excluirVoluntario(id){
+  if(!confirm('Excluir voluntário e suas restrições?')) return;
+  state.voluntarios = state.voluntarios.filter(v=>String(v.id)!==String(id));
+  save(KEYS.voluntarios, state.voluntarios);
+  // Limpando restrições relacionadas
+  state.restrIndisp = state.restrIndisp.filter(r=>String(r.voluntarioId)!==String(id));
+  save(KEYS.restrIndisp, state.restrIndisp);
+  state.restrLimite = state.restrLimite.filter(r=>String(r.voluntarioId)!==String(id));
+  save(KEYS.restrLimite, state.restrLimite);
+  state.restrCasais = state.restrCasais.filter(r=>String(r.aId)!==String(id) && String(r.bId)!==String(id));
+  save(KEYS.restrCasais, state.restrCasais);
+  renderVoluntarios();
+  renderRestricoesUI();
+}
+function resetVolForm(){
+  qs('#volFormTitulo').textContent='Adicionar Voluntário';
+  qs('#volId').value='';
+  qs('#volNome').value='';
+  qs('#volGender').value='M';
+  qs('#volPodeAcumular').checked=false;
+  qsa('#funcoesChecklist input[type=checkbox]').forEach(c=>c.checked=false);
+  qs('#btnVolCancelar').style.display='none';
+}
+
+/* ============================
+   FUNÇÕES
+============================ */
+function renderFuncoesLista(){
+  const cont = qs('#listaFuncoes'); cont.innerHTML='';
+  const ul = document.createElement('div');
+  for(const f of state.funcoes){
+    const lock = FUNCOES_FIXAS.includes(f) ? true : false;
+    const row = document.createElement('div'); row.className='row';
+    row.style.justifyContent='space-between';
+    row.style.borderBottom='1px solid var(--border)';
+    row.style.padding='6px 0';
+    row.innerHTML = `
+      <div><span class="tag ${FUNCOES_FIXAS.includes(f)?'primary':''}">${f}</span></div>
+      <div class="row">
+        <button class="btn" data-edit="${encodeURIComponent(f)}" ${lock?'disabled':''}>Renomear</button>
+        <button class="btn danger" data-del="${encodeURIComponent(f)}" ${lock?'disabled':''}>Remover</button>
+      </div>`;
+    ul.appendChild(row);
+  }
+  cont.appendChild(ul);
+  cont.onclick = (e)=>{
+    const be = e.target.closest('button'); if(!be) return;
+    if(be.dataset.edit){
+      const old = decodeURIComponent(be.dataset.edit);
+      const novo = prompt('Novo nome para a função:', old);
+      if(!novo || novo.trim()===old) return;
+      if(FUNCOES_FIXAS.includes(old)) return;
+      const idx = state.funcoes.indexOf(old);
+      if(idx>=0) state.funcoes[idx]=novo.trim();
+      save(KEYS.funcoes, state.funcoes);
+      // Atualiza voluntários
+      state.voluntarios.forEach(v=>{
+        v.funcoes = v.funcoes.map(x=>x===old?novo.trim():x);
+      });
+      save(KEYS.voluntarios, state.voluntarios);
+      renderFuncoesLista(); renderFuncoesChecklist(); renderVoluntarios(); renderConfigForms();
+    }
+    if(be.dataset.del){
+      const nome = decodeURIComponent(be.dataset.del);
+      if(FUNCOES_FIXAS.includes(nome)) return;
+      if(!confirm(`Remover a função "${nome}"?`)) return;
+      state.funcoes = state.funcoes.filter(x=>x!==nome);
+      save(KEYS.funcoes, state.funcoes);
+      // remove dos voluntários
+      state.voluntarios.forEach(v=>{
+        v.funcoes = v.funcoes.filter(x=>x!==nome);
+      });
+      save(KEYS.voluntarios, state.voluntarios);
+      renderFuncoesLista(); renderFuncoesChecklist(); renderVoluntarios(); renderConfigForms();
+    }
+  };
+}
+function onAdicionarFuncao(e){
+  e.preventDefault();
+  const nome = qs('#funcaoNome').value.trim();
+  if(!nome) return;
+  if(state.funcoes.includes(nome)){ alert('Função já existe.'); return; }
+  state.funcoes.push(nome);
+  save(KEYS.funcoes, state.funcoes);
+  qs('#funcaoNome').value='';
+  renderFuncoesLista(); renderFuncoesChecklist(); renderConfigForms();
+}
+
+/* ============================
+   CONFIG
+============================ */
+function renderConfigForms(){
+  const cfg = state.config;
+  // mês
+  const selMes = qs('#cfgMes'); selMes.innerHTML='';
+  for(let m=1;m<=12;m++){
+    const opt = document.createElement('option');
+    opt.value=String(m); opt.textContent = `${String(m).padStart(2,'0')} - ${NOMES_MESES[m-1]}`;
+    if(cfg.mes===m) opt.selected=true;
+    selMes.appendChild(opt);
+  }
+  // ano
+  qs('#cfgAno').value = cfg.ano;
+
+  // dias semana
+  const ds = qs('#cfgDiasSemana'); ds.innerHTML='';
+  NOMES_SEMANA.forEach((nm, idx)=>{
+    const id = 'dow_'+idx;
+    const w = document.createElement('label'); w.className='row';
+    w.innerHTML = `<input type="checkbox" id="${id}" value="${idx}"/> <span>${nm}</span>`;
+    ds.appendChild(w);
+  });
+  cfg.diasSemana.forEach(v=>{ const c=qs('#dow_'+v); if(c) c.checked=true; });
+
+  // instrumentos
+  const wrap = qs('#cfgInstrumentos'); wrap.innerHTML='';
+  const instrumentosConhecidos = state.funcoes.filter(f=>!FUNCOES_FIXAS.includes(f)); // não-fixas = instrumentos
+  instrumentosConhecidos.forEach(f=>{
+    const id='inst_'+f.replace(/\s+/g,'_');
+    const chk = document.createElement('label'); chk.className='row';
+    chk.innerHTML = `<input type="checkbox" id="${id}" value="${f}" /> <span>${f}</span>`;
+    wrap.appendChild(chk);
+  });
+  (cfg.equipe.instrumentos||[]).forEach(n=>{ const c=qs('#inst_'+n.replace(/\s+/g,'_')); if(c) c.checked=true; });
+  // vocal/dirigente/técnico
+  qs('#cfgNumVocal').value = cfg.equipe.numVocal ?? 2;
+  qs('#cfgDirigente').checked = !!cfg.equipe.incluiDirigente;
+  qs('#cfgTecnico').checked = !!cfg.equipe.incluiTecnico;
+
+  // prévia das datas
+  renderPreviewDatas();
+}
+function onSalvarConfig(e){
+  e.preventDefault();
+  const mes = Number(qs('#cfgMes').value);
+  const ano = Number(qs('#cfgAno').value);
+  const diasSemana = qsa('#cfgDiasSemana input:checked').map(x=>Number(x.value));
+  const instrumentos = qsa('#cfgInstrumentos input:checked').map(x=>x.value);
+  const numVocal = Number(qs('#cfgNumVocal').value||0);
+  const incluiDirigente = qs('#cfgDirigente').checked;
+  const incluiTecnico = qs('#cfgTecnico').checked;
+
+  state.config = { mes, ano, diasSemana, equipe:{ numVocal, incluiDirigente, incluiTecnico, instrumentos } };
+  save(KEYS.config, state.config);
+  renderPreviewDatas();
+  alert('Configuração salva.');
+}
+function renderPreviewDatas(){
+  const cont = qs('#previewDatas'); cont.innerHTML='';
+  const {mes, ano, diasSemana} = state.config;
+  const lst = datasCulto(ano, mes, diasSemana);
+  if(lst.length===0){ cont.innerHTML='<p class="muted">Nenhum dia de culto para a combinação atual.</p>'; return; }
+  const ul = document.createElement('ul');
+  for(const d of lst){
+    const li = document.createElement('li');
+    li.textContent = `${String(d.dia).padStart(2,'0')}/${String(mes).padStart(2,'0')}/${ano} (${NOMES_SEMANA[d.dow]})`;
+    ul.appendChild(li);
+  }
+  cont.appendChild(ul);
+}
+
+/* ============================
+   RESTRIÇÕES
+============================ */
+function renderRestricoesUI(){
+  renderSelectVols('#indispVol');
+  renderSelectVols('#casalA'); renderSelectVols('#casalB');
+
+  // Mês/ano indisp (default = config)
+  const selMes = qs('#indispMes'); selMes.innerHTML='';
+  for(let m=1;m<=12;m++){
+    const opt = document.createElement('option');
+    opt.value=String(m); opt.textContent = `${String(m).padStart(2,'0')} - ${NOMES_MESES[m-1]}`;
+    if(state.config.mes===m) opt.selected=true;
+    selMes.appendChild(opt);
+  }
+  qs('#indispAno').value = state.config.ano;
+
+  // Calendário
+  buildIndispCalendar();
+
+  // Limites
+  renderLimites();
+
+  // Casais
+  renderCasais();
+
+  // Resumo
+  renderResumoRestricoes();
+}
+function renderSelectVols(sel){
+  const s = qs(sel); s.innerHTML='';
+  for(const v of state.voluntarios){
+    const opt = document.createElement('option');
+    opt.value = String(v.id); opt.textContent = v.nome;
+    s.appendChild(opt);
+  }
+}
+function buildIndispCalendar(){
+  const mes = Number(qs('#indispMes').value);
+  const ano = Number(qs('#indispAno').value);
+  const volId = qs('#indispVol').value;
+  const cont = qs('#indispCalendario'); cont.innerHTML='';
+  const dias = diasDoMes(ano, mes);
+  const registro = state.restrIndisp.find(r=>String(r.voluntarioId)===String(volId) && r.mes===mes && r.ano===ano);
+  for(const d of dias){
+    const id='ind_'+d;
+    const box = document.createElement('div'); box.className='daybox';
+    box.innerHTML = `
+      <div class="small">${String(d).padStart(2,'0')}/${String(mes).padStart(2,'0')}</div>
+      <label class="row" style="justify-content:center;margin-top:6px;">
+        <input type="checkbox" id="${id}" value="${d}" ${registro && registro.dias.includes(d)?'checked':''}/>
+        <span class="small">Indisp.</span>
+      </label>`;
+    cont.appendChild(box);
+  }
+}
+qs('#indispMes').addEventListener('change', buildIndispCalendar);
+qs('#indispAno').addEventListener('change', buildIndispCalendar);
+qs('#indispVol').addEventListener('change', buildIndispCalendar);
+
+function onSalvarIndisp(e){
+  e.preventDefault();
+  const volId = qs('#indispVol').value;
+  const mes = Number(qs('#indispMes').value);
+  const ano = Number(qs('#indispAno').value);
+  const dias = qsa('#indispCalendario input:checked').map(x=>Number(x.value));
+
+  const idx = state.restrIndisp.findIndex(r=>String(r.voluntarioId)===String(volId) && r.mes===mes && r.ano===ano);
+  const reg = {voluntarioId: volId, mes, ano, dias};
+  if(idx>=0) state.restrIndisp[idx]=reg; else state.restrIndisp.push(reg);
+  save(KEYS.restrIndisp, state.restrIndisp);
+  alert('Indisponibilidades salvas.');
+  renderResumoRestricoes();
+}
+function onLimparIndispVol(){
+  const volId = qs('#indispVol').value;
+  const mes = Number(qs('#indispMes').value);
+  const ano = Number(qs('#indispAno').value);
+  const before = state.restrIndisp.length;
+  state.restrIndisp = state.restrIndisp.filter(r=>!(String(r.voluntarioId)===String(volId)&& r.mes===mes && r.ano===ano));
+  save(KEYS.restrIndisp, state.restrIndisp);
+  buildIndispCalendar();
+  renderResumoRestricoes();
+  alert(`Removidas ${before - state.restrIndisp.length} entradas de indisponibilidade para o voluntário.`);
+}
+function onLimparIndispTudo(){
+  if(!confirm('Remover TODAS as indisponibilidades do mês configurado?')) return;
+  const {mes, ano} = state.config;
+  const before = state.restrIndisp.length;
+  state.restrIndisp = state.restrIndisp.filter(r=>!(r.mes===mes && r.ano===ano));
+  save(KEYS.restrIndisp, state.restrIndisp);
+  renderResumoRestricoes();
+  alert(`Removidas ${before - state.restrIndisp.length} indisponibilidades do mês ${String(mes).padStart(2,'0')}/${ano}.`);
+}
+
+function renderLimites(){
+  const cont = qs('#limiteLista'); cont.innerHTML='';
+  if(state.voluntarios.length===0){ cont.innerHTML='<p class="muted">Cadastre voluntários para definir limites.</p>'; return; }
+  const {mes, ano} = state.config;
+  for(const v of state.voluntarios){
+    const reg = state.restrLimite.find(r=>String(r.voluntarioId)===String(v.id)&& r.mes===mes && r.ano===ano);
+    const id = 'lim_'+v.id;
+    const row = document.createElement('div'); row.className='row'; row.style.justifyContent='space-between';
+    row.innerHTML = `
+      <label class="row" style="gap:6px;"><span class="tag">${v.nome}</span> <span class="muted small">(${v.funcoes.join(', ')})</span></label>
+      <div class="row">
+        <span class="small muted">Máx. mês:</span>
+        <input type="number" min="0" style="width:100px" id="${id}" value="${reg?reg.limite:''}" placeholder="—" />
+      </div>`;
+    cont.appendChild(row);
+  }
+}
+function onSalvarLimites(e){
+  e.preventDefault();
+  const {mes, ano} = state.config;
+  // remove todos deste mês
+  state.restrLimite = state.restrLimite.filter(r=>!(r.mes===mes && r.ano===ano));
+  for(const v of state.voluntarios){
+    const el = qs('#lim_'+v.id);
+    if(!el) continue;
+    const val = Number(el.value);
+    if(Number.isFinite(val) && val>0){
+      state.restrLimite.push({voluntarioId:String(v.id), mes, ano, limite: val});
+    }
+  }
+  save(KEYS.restrLimite, state.restrLimite);
+  alert('Limites salvos.');
+  renderResumoRestricoes();
+}
+
+function onSalvarCasal(e){
+  e.preventDefault();
+  const aId = qs('#casalA').value;
+  const bId = qs('#casalB').value;
+  const regra = qs('#casalRegra').value;
+  if(!aId || !bId || aId===bId){ alert('Selecione duas pessoas diferentes.'); return; }
+  // evitar duplicados (independente da ordem)
+  const exists = state.restrCasais.some(c=> (c.aId===aId && c.bId===bId) || (c.aId===bId && c.bId===aId) );
+  if(exists){ alert('Este casal já possui regra.'); return; }
+  state.restrCasais.push({ id:String(Date.now()), aId, bId, regra });
+  save(KEYS.restrCasais, state.restrCasais);
+  renderCasais(); renderResumoRestricoes();
+  alert('Regra de casal adicionada.');
+}
+function renderCasais(){
+  const cont = qs('#listaCasais'); cont.innerHTML='';
+  if(state.restrCasais.length===0){ cont.innerHTML='<p class="muted">Nenhum casal configurado.</p>'; return; }
+  const ul = document.createElement('div');
+  for(const c of state.restrCasais){
+    const A = state.voluntarios.find(v=>String(v.id)===String(c.aId));
+    const B = state.voluntarios.find(v=>String(v.id)===String(c.bId));
+    const row = document.createElement('div'); row.className='row'; row.style.justifyContent='space-between';
+    row.style.borderBottom='1px solid var(--border)'; row.style.padding='6px 0';
+    row.innerHTML = `
+      <div><span class="tag">${A?.nome||'?'}</span> &amp; <span class="tag">${B?.nome||'?'}</span> — <span class="muted">${c.regra==='juntos'?'Juntos':'Dias distintos'}</span></div>
+      <div><button class="btn danger" data-del="${c.id}">Remover</button></div>`;
+    ul.appendChild(row);
+  }
+  cont.appendChild(ul);
+  cont.onclick = (e)=>{
+    const b=e.target.closest('button'); if(!b) return;
+    const id=b.dataset.del;
+    if(!id) return;
+    if(!confirm('Remover esta regra de casal?')) return;
+    state.restrCasais = state.restrCasais.filter(x=>x.id!==id);
+    save(KEYS.restrCasais, state.restrCasais);
+    renderCasais(); renderResumoRestricoes();
+  };
+}
+
+function renderResumoRestricoes(){
+  const cont = qs('#listaRestricoesResumo'); cont.innerHTML='';
+  const {mes, ano} = state.config;
+  const ul = document.createElement('div');
+  // indisponibilidades
+  const indMes = state.restrIndisp.filter(r=>r.mes===mes && r.ano===ano);
+  ul.innerHTML += `<p><strong>Indisponibilidades (${indMes.length})</strong></p>`;
+  if(indMes.length===0){
+    ul.innerHTML += `<p class="muted small">Nenhum registro neste mês.</p>`;
+  }else{
+    const tbl = document.createElement('table');
+    tbl.innerHTML = '<thead><tr><th>Voluntário</th><th>Dias</th><th>Ação</th></tr></thead>';
+    const tb = document.createElement('tbody');
+    for(const r of indMes){
+      const v = state.voluntarios.find(x=>String(x.id)===String(r.voluntarioId));
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${v?.nome||'?'}</td>
+        <td>${r.dias.sort((a,b)=>a-b).map(d=>String(d).padStart(2,'0')).join(', ')||'<span class="muted">—</span>'}</td>
+        <td><button class="btn danger" data-delind="${v?.id}">Excluir</button></td>`;
+      tb.appendChild(tr);
+    }
+    tbl.appendChild(tb); ul.appendChild(tbl);
+    ul.addEventListener('click',(e)=>{
+      const b=e.target.closest('button'); if(!b) return;
+      const id=b.getAttribute('data-delind'); if(!id) return;
+      if(!confirm('Excluir indisponibilidades deste voluntário neste mês?')) return;
+      state.restrIndisp = state.restrIndisp.filter(x=>!(String(x.voluntarioId)===String(id) && x.mes===mes && x.ano===ano));
+      save(KEYS.restrIndisp, state.restrIndisp);
+      renderResumoRestricoes(); buildIndispCalendar();
+    });
+  }
+
+  // limites
+  const limMes = state.restrLimite.filter(r=>r.mes===mes && r.ano===ano);
+  ul.innerHTML += `<div class="hr"></div><p><strong>Limites de Participação (${limMes.length})</strong></p>`;
+  if(limMes.length===0){
+    ul.innerHTML += `<p class="muted small">Nenhum limite definido.</p>`;
+  }else{
+    const lst = limMes.map(r=>{
+      const v = state.voluntarios.find(x=>String(x.id)===String(r.voluntarioId));
+      return `<span class="tag">${v?.nome||'?'}: máx ${r.limite}</span>`;
+    }).join(' ');
+    ul.innerHTML += `<p>${lst}</p>`;
+  }
+
+  // casais
+  ul.innerHTML += `<div class="hr"></div><p><strong>Casais (${state.restrCasais.length})</strong></p>`;
+  if(state.restrCasais.length===0){
+    ul.innerHTML += `<p class="muted small">Nenhum casal configurado.</p>`;
+  }else{
+    const lst = state.restrCasais.map(c=>{
+      const A = state.voluntarios.find(v=>String(v.id)===String(c.aId));
+      const B = state.voluntarios.find(v=>String(v.id)===String(c.bId));
+      return `<span class="tag">${A?.nome||'?'} &amp; ${B?.nome||'?'} — ${c.regra}</span>`;
+    }).join(' ');
+    ul.innerHTML += `<p>${lst}</p>`;
+  }
+
+  cont.appendChild(ul);
+}
+
+/* ============================
+   GERADOR DE ESCALA
+============================ */
+function renderResumoGeracao(){
+  const cont = qs('#resultadoEscala'); cont.innerHTML='';
+  const {mes, ano, diasSemana, equipe} = state.config;
+  const datas = datasCulto(ano, mes, diasSemana);
+  const resumo = document.createElement('div'); resumo.className='card';
+  resumo.innerHTML = `
+    <div class="row">
+      <div><strong>Mês:</strong> ${String(mes).padStart(2,'0')}/${ano}</div>
+      <div><strong>Dias de culto:</strong> ${diasSemana.map(d=>NOMES_SEMANA[d]).join(', ')||'—'}</div>
+      <div><strong>Equipe padrão:</strong> ${equipe.incluiDirigente?'Dirigente, ':''}${equipe.incluiTecnico?'Téc. Som, ':''}${equipe.instrumentos.join(', ')} + ${equipe.numVocal} Vocal</div>
+      <div class="spacer"></div>
+      <div class="muted">Datas previstas: ${datas.length}</div>
+    </div>`;
+  cont.appendChild(resumo);
+
+  // Se existir escala salva do mês, mostrar
+  const key = yyyymmKey(ano, mes);
+  const salva = state.escalas[key];
+  if(salva){
+    cont.appendChild(renderTabelaEscala(salva, 'Escala salva ('+key+')'));
+  }
+}
+
+function roleBaseName(role){
+  // "Vocalista 1" -> "Vocalista"
+  const m = /^Vocalista/.exec(role);
+  return m ? 'Vocalista' : role;
+}
+
+function onGerarEscala(){
+  const cfg = state.config;
+  const datas = datasCulto(cfg.ano, cfg.mes, cfg.diasSemana);
+  if(datas.length===0){ alert('Nenhum dia de culto configurado.'); return; }
+
+  const resultado = gerarAlgoritmo(cfg, datas);
+  // salvar
+  const key = yyyymmKey(cfg.ano, cfg.mes);
+  state.escalas[key] = resultado;
+  save(KEYS.escalas, state.escalas);
+
+  const cont = qs('#resultadoEscala'); cont.innerHTML='';
+  cont.appendChild(renderTabelaEscala(resultado, 'Escala gerada ('+key+')'));
+  qs('#gerarMsg').textContent = 'Escala gerada e salva com sucesso.';
+}
+function renderTabelaEscala(escala, titulo='Escala'){
+  const wrap = document.createElement('div'); wrap.className='card';
+  const hdr = document.createElement('div'); hdr.className='row';
+  hdr.innerHTML = `<h3 style="margin:0">${titulo}</h3>
+                   <div class="spacer"></div>
+                   <button class="btn danger" data-del="${escala.key}">Excluir esta escala</button>`;
+  wrap.appendChild(hdr);
+
+  const tbl = document.createElement('table');
+  const rolesHeader = escala.roles;
+  tbl.innerHTML = `<thead>
+    <tr>
+      <th style="width:160px">Data</th>
+      ${rolesHeader.map(r=>`<th>${roleBaseName(r)}</th>`).join('')}
+    </tr>
+  </thead>`;
+  const tb = document.createElement('tbody');
+  for(const dia of escala.dias){
+    const tr = document.createElement('tr');
+    const dt = new Date(dia.iso);
+    tr.innerHTML = `<td><span class="mono">${dia.iso}</span> (${NOMES_SEMANA[dt.getDay()]})</td>`+
+      rolesHeader.map(r=>{
+        const vId = dia.atribuicoes[r];
+        if(!vId) return `<td><span class="warn">(VAGA)</span></td>`;
+        const v = state.voluntarios.find(x=>String(x.id)===String(vId));
+        return `<td>${v? v.nome: '(?)'}</td>`;
+      }).join('');
+    tb.appendChild(tr);
+  }
+  tbl.appendChild(tb);
+  wrap.appendChild(tbl);
+
+  if((escala.alertas||[]).length){
+    const det = document.createElement('details');
+    det.open = true;
+    det.innerHTML = `<summary>Avisos e limitações (${escala.alertas.length})</summary>
+      <ul class="small">${escala.alertas.map(a=>`<li class="warn">${a}</li>`).join('')}</ul>`;
+    wrap.appendChild(det);
+  }
+
+  wrap.addEventListener('click',(e)=>{
+    const b=e.target.closest('button'); if(!b) return;
+    const key=b.dataset.del; if(!key) return;
+    if(!confirm('Excluir esta escala?')) return;
+    delete state.escalas[key];
+    save(KEYS.escalas, state.escalas);
+    renderResumoGeracao();
+    renderEscalasSalvas();
+  });
+
+  return wrap;
+}
+
+function gerarAlgoritmo(cfg, datas){
+  const {mes, ano, equipe} = cfg;
+  const key = yyyymmKey(ano, mes);
+  const alertas = [];
+
+  // Construção das "vagas" por dia (com nomes únicos para vocalistas)
+  const roles = [];
+  if(equipe.incluiDirigente) roles.push('Dirigente');
+  if(equipe.incluiTecnico) roles.push('Técnico de Som');
+  for(const inst of (equipe.instrumentos||[])) roles.push(inst);
+  for(let i=1;i<= (equipe.numVocal||0); i++) roles.push(`Vocalista ${i}`);
+
+  // Pré-processo de restrições
+  const indisps = (vid, d) => {
+    const reg = state.restrIndisp.find(r=>String(r.voluntarioId)===String(vid) && r.mes===mes && r.ano===ano);
+    return reg ? reg.dias.includes(d) : false;
+  };
+  const limites = {}; // por voluntário
+  for(const r of state.restrLimite.filter(x=>x.mes===mes && x.ano===ano)){
+    limites[String(r.voluntarioId)] = r.limite;
+  }
+  const casalMap = {}; // id -> [{parId, regra}, ...]
+  for(const c of state.restrCasais){
+    (casalMap[String(c.aId)] = casalMap[String(c.aId)]||[]).push({parId:String(c.bId), regra:c.regra});
+    (casalMap[String(c.bId)] = casalMap[String(c.bId)]||[]).push({parId:String(c.aId), regra:c.regra});
+  }
+
+  // Contadores de uso no mês
+  const uso = {}; state.voluntarios.forEach(v=>uso[String(v.id)]=0);
+
+  const diasSaida = [];
+
+  // Utilitários do gerador
+  const hasFunc = (v, role) => v.funcoes.includes(roleBaseName(role));
+  const isInstrument = (role) => !FUNCOES_FIXAS.includes(roleBaseName(role)); // qualquer não-fixa é tratada como instrumento
+  const canAccumulate = (v, roleAlready, newRole) => {
+    const rb = roleBaseName(roleAlready), nb = roleBaseName(newRole);
+    // técnico nunca acumula
+    if(rb==='Técnico de Som' || nb==='Técnico de Som') return false;
+    // dois instrumentos: nunca
+    if(isInstrument(rb) && isInstrument(nb)) return false;
+    // dirigente com outra: não acumula
+    if(rb==='Dirigente' || nb==='Dirigente') return false;
+    // Vocal + Instrumento somente se marcado
+    if((rb==='Vocalista' && isInstrument(nb)) || (isInstrument(rb) && nb==='Vocalista')){
+      return !!v.podeAcumularVocalInstrumento;
+    }
+    // Vocal + Vocal: nunca
+    if(rb==='Vocalista' && nb==='Vocalista') return false;
+    return false;
+  };
+
+  // Equidade
+  function shuffleStable(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
+
+  for(const d of datas){
+    const diaNum = d.dia;
+    const atribuicoes = {};  // roleName -> voluntarioId
+    const jaNoDia = new Set(); // voluntários já alocados
+
+    const numVocal = equipe.numVocal || 0;
+
+    function vocalGendersAlocados(){
+      const ids = Object.entries(atribuicoes)
+        .filter(([r,_])=> roleBaseName(r)==='Vocalista')
+        .map(([_,vid])=> vid);
+      const gens = ids.map(id => (state.voluntarios.find(v=>String(v.id)===String(id))||{}).gender).filter(Boolean);
+      return gens;
+    }
+
+    for(const role of roles){
+      const baseRole = roleBaseName(role);
+      // Base de candidatos: função + disponibilidade + limites + casal separados + acúmulo permitido
+      const candidatosBase = state.voluntarios.filter(v=>hasFunc(v, role) && !indisps(v.id, diaNum));
+
+      let candidatos = shuffleStable(candidatosBase).filter(v=>{
+        const id=String(v.id);
+        // limite
+        const lim = limites[id];
+        if(lim && uso[id] >= lim) return false;
+        // já no dia?
+        if(jaNoDia.has(id)){
+          const roleAlready = Object.entries(atribuicoes).find(([r,vid])=> String(vid)===id)?.[0] || '';
+          if(!roleAlready) return false;
+          if(!canAccumulate(v, roleAlready, role)) return false;
+        }
+        // casal "separados": se par já está no dia, não pode
+        const casais = casalMap[id] || [];
+        for(const c of casais){
+          if(c.regra==='separados'){
+            for(const vid of jaNoDia){
+              if(vid===c.parId) return false;
+            }
+          }
+        }
+        // Se já é vocalista nesse dia, nunca permitir segunda vaga de vocal
+        if(baseRole==='Vocalista'){
+          const jaVocal = Object.entries(atribuicoes).some(([r,vid])=> roleBaseName(r)==='Vocalista' && String(vid)===id);
+          if(jaVocal) return false;
+        }
+        return true;
+      });
+
+      // Regras específicas de Vocalista: garantir M+F quando houver 2+ vagas
+      if(baseRole==='Vocalista' && numVocal>=2){
+        const gens = vocalGendersAlocados();
+        const haveM = gens.includes('M');
+        const haveF = gens.includes('F');
+        const already = gens.length;
+        const remaining = numVocal - already;
+
+        if(remaining===1){
+          // último slot precisa obrigatoriamente do gênero faltante
+          if(haveM && !haveF) candidatos = candidatos.filter(v=>v.gender==='F');
+          if(haveF && !haveM) candidatos = candidatos.filter(v=>v.gender==='M');
+        }else{
+          // Preferir o gênero que está faltando (ordenando), mas sem bloquear totalmente
+          if(!haveM && haveF){
+            candidatos.sort((a,b)=> (a.gender==='M'?0:1) - (b.gender==='M'?0:1) || (uso[String(a.id)] - uso[String(b.id)]));
+          }else if(!haveF && haveM){
+            candidatos.sort((a,b)=> (a.gender==='F'?0:1) - (b.gender==='F'?0:1) || (uso[String(a.id)] - uso[String(b.id)]));
+          }else{
+            // nenhum ainda: segue por menor uso
+            candidatos.sort((a,b)=> (uso[String(a.id)] - uso[String(b.id)]));
+          }
+        }
+      }else{
+        // Demais papéis: equidade por menor uso
+        candidatos.sort((a,b)=> (uso[String(a.id)] - uso[String(b.id)]));
+      }
+
+      let escolhido = null;
+      let acaoCasalJuntos = null; // se precisar alocar o par também
+
+      // Tentativa com regra "juntos"
+      for(const cand of candidatos){
+        const id = String(cand.id);
+        const casais = (casalMap[id]||[]).filter(c=>c.regra==='juntos');
+        if(casais.length){
+          const restantes = roles.filter(r=>!atribuicoes[r] && r!==role); // ainda não preenchidas
+          let parEscolhido = null, roleDoPar = null;
+          outer:
+          for(const c of casais){
+            const par = state.voluntarios.find(v=>String(v.id)===c.parId);
+            if(!par) continue;
+            if(indisps(par.id, diaNum)) continue;
+            const lim = limites[String(par.id)];
+            if(lim && uso[String(par.id)] >= lim) continue;
+            // conflito com "separados" bidirecional?
+            const conflitos = (casalMap[String(par.id)]||[]).filter(x=>x.parId===id && x.regra==='separados');
+            if(conflitos.length) continue;
+
+            for(const r2 of restantes){
+              const rb2 = roleBaseName(r2);
+              if(!hasFunc(par, r2)) continue;
+              // impedir técnico acumular, dois instrumentos, e vocal+vocal
+              if(isInstrument(r2) && isInstrument(role) && String(cand.id)===String(par.id)) continue;
+              if(rb2==='Técnico de Som' && String(cand.id)===String(par.id)) continue;
+              // se o par ocupar vocal, respeitar mix quando for o último slot
+              if(rb2==='Vocalista' && numVocal>=2){
+                const gens = vocalGendersAlocados();
+                const gensSim = gens.slice();
+                if(roleBaseName(role)==='Vocalista') gensSim.push(cand.gender);
+                const haveM = gensSim.includes('M');
+                const haveF = gensSim.includes('F');
+                const already = gensSim.length;
+                const remaining = numVocal - already;
+                if(remaining===1){
+                  if(haveM && !haveF && par.gender!=='F') continue;
+                  if(haveF && !haveM && par.gender!=='M') continue;
+                }
+                // evitar vocalista duplicado
+                const jaVocalPar = Object.entries(atribuicoes).some(([r,vid])=> roleBaseName(r)==='Vocalista' && String(vid)===String(par.id));
+                if(jaVocalPar) continue;
+              }
+              // acumulo do próprio par se for a mesma pessoa do cand
+              if(String(cand.id)===String(par.id)){
+                const roleAlready = role;
+                if(!canAccumulate(cand, roleAlready, r2)) continue;
+              }
+              parEscolhido = par; roleDoPar = r2; break outer;
+            }
+          }
+          if(parEscolhido){
+            escolhido = cand;
+            acaoCasalJuntos = { par: parEscolhido, role: roleDoPar };
+            break;
+          }else{
+            continue; // tenta próximo candidato
+          }
+        }else{
+          escolhido = cand; break;
+        }
+      }
+
+      // Caso ainda não tenha escolhido, tenta o primeiro disponível (sem regra juntos)
+      if(!escolhido && candidatos.length) escolhido = candidatos[0];
+
+      if(!escolhido){
+        // não foi possível preencher este papel
+        alertas.push(`Sem voluntário para ${baseRole} em ${String(d.dia).padStart(2,'0')}/${String(mes).padStart(2,'0')}/${ano}.`);
+        continue;
+      }
+
+      // aplicar escolha
+      atribuicoes[role] = String(escolhido.id);
+      // marca presença no dia (para evitar duplicações não permitidas)
+      if(!jaNoDia.has(String(escolhido.id))) {
+        jaNoDia.add(String(escolhido.id));
+        uso[String(escolhido.id)]++;
+      }
+
+      // se precisar alocar o par (regra "juntos")
+      if(acaoCasalJuntos){
+        const par = acaoCasalJuntos.par;
+        const rolePar = acaoCasalJuntos.role;
+        if(!atribuicoes[rolePar]){ // somente se ainda livre
+          atribuicoes[rolePar] = String(par.id);
+          if(!jaNoDia.has(String(par.id))){
+            jaNoDia.add(String(par.id));
+            uso[String(par.id)]++;
+          }
+        }
+      }
+    } // fim dos roles
+
+    // Checagem final do requisito de M+F em vocalistas
+    if((equipe.numVocal||0) >= 2){
+      const gens = Object.entries(atribuicoes)
+        .filter(([r,_])=> roleBaseName(r)==='Vocalista')
+        .map(([_,vid])=> (state.voluntarios.find(v=>String(v.id)===String(vid))||{}).gender)
+        .filter(Boolean);
+      const haveM = gens.includes('M');
+      const haveF = gens.includes('F');
+      if(!(haveM && haveF)){
+        alertas.push(`Requisito não atendido (min. 1 M e 1 F nos vocais) em ${String(d.dia).padStart(2,'0')}/${String(mes).padStart(2,'0')}/${ano}.`);
+      }
+    }else if((equipe.numVocal||0) === 1){
+      alertas.push(`Com apenas 1 vocalista configurado, não é possível ter M e F no mesmo dia (${String(d.dia).padStart(2,'0')}/${String(mes).padStart(2,'0')}/${ano}).`);
+    }
+
+    diasSaida.push({ iso: d.iso, atribuicoes });
+  }
+
+  return { key, ano, mes, roles, dias: diasSaida, alertas };
+}
+
+/* ============================
+   ESCALAS SALVAS
+============================ */
+function renderEscalasSalvas(){
+  const cont = qs('#listaEscalasSalvas'); cont.innerHTML='';
+  const keys = Object.keys(state.escalas).sort();
+  if(keys.length===0){ cont.innerHTML='<p class="muted">Nenhuma escala salva.</p>'; return; }
+  const tbl = document.createElement('table');
+  tbl.innerHTML = `<thead><tr><th>Mês</th><th>Resumo</th><th>Ações</th></tr></thead>`;
+  const tb = document.createElement('tbody');
+  for(const k of keys){
+    const e = state.escalas[k];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${k}</td>
+      <td>${e.roles.map(roleBaseName).join(', ')} — ${e.dias.length} cultos</td>
+      <td class="row">
+        <button class="btn" data-view="${k}">Ver</button>
+        <button class="btn danger" data-del="${k}">Excluir</button>
+      </td>`;
+    tb.appendChild(tr);
+  }
+  tbl.appendChild(tb);
+  cont.appendChild(tbl);
+  cont.addEventListener('click',(e)=>{
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.view){
+      const esc = state.escalas[b.dataset.view];
+      const box = document.createElement('div');
+      box.appendChild(renderTabelaEscala(esc, 'Escala '+b.dataset.view));
+      cont.appendChild(box);
+    }
+    if(b.dataset.del){
+      if(!confirm('Excluir esta escala salva?')) return;
+      delete state.escalas[b.dataset.del];
+      save(KEYS.escalas, state.escalas);
+      renderEscalasSalvas();
+    }
+  });
+}
+
+/* ============================
+   BOOTSTRAP
+============================ */
+bootstrapDados();
+loadAll();
+initUI();
+
+</script>
+</body>
+</html>
